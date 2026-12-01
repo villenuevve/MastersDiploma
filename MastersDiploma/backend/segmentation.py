@@ -1,4 +1,5 @@
 import time
+from pathlib import Path
 
 import numpy as np
 import cv2
@@ -10,7 +11,24 @@ from transformers import (
     SegformerForSemanticSegmentation,
 )
 
-MODEL_NAME = "nvidia/segformer-b3-finetuned-cityscapes-1024-1024"
+# Local checkpoint fine-tuned on the full InfraParis dataset.
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+
+MODEL_DIR = (
+    PROJECT_ROOT
+    / "models"
+    / "segformer_b3_infraparis_full_512_e3"
+)
+
+MODEL_NAME = "SegFormer-B3 InfraParis full 512 e3"
+
+# Keep the original Cityscapes processor for compatible normalization.
+# Use the checkpoint's own processor if it was saved with the model.
+PROCESSOR_NAME = (
+    str(MODEL_DIR)
+    if (MODEL_DIR / "preprocessor_config.json").exists()
+    else "nvidia/segformer-b3-finetuned-cityscapes-1024-1024"
+)
 
 # Limit the input size to avoid excessive memory consumption.
 MAX_INPUT_SIDE = 1600
@@ -36,7 +54,14 @@ def load_model():
     print(f"Loading model: {MODEL_NAME}")
     print(f"Device: {DEVICE}")
 
-    loaded_processor = SegformerImageProcessor.from_pretrained(MODEL_NAME)
+    if not MODEL_DIR.is_dir():
+        raise FileNotFoundError(
+            f"InfraParis checkpoint directory not found: {MODEL_DIR}"
+        )
+
+    loaded_processor = SegformerImageProcessor.from_pretrained(
+        PROCESSOR_NAME
+    )
     loaded_processor.do_resize = False
     loaded_processor.do_pad = False
 
@@ -46,9 +71,16 @@ def load_model():
     )
 
     loaded_model = SegformerForSemanticSegmentation.from_pretrained(
-        MODEL_NAME,
+        str(MODEL_DIR),
+        local_files_only=True,
         torch_dtype=load_dtype
     )
+
+    if loaded_model.config.num_labels != 19:
+        raise ValueError(
+            "Expected an InfraParis checkpoint with 19 classes, "
+            f"got {loaded_model.config.num_labels}."
+        )
     loaded_model.to(DEVICE)
     loaded_model.eval()
 

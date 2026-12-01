@@ -3206,3 +3206,19 @@ body {
         padding: 36px 18px;
     }
 }
+
+
+/* Analysis mode selector */
+.analysis-mode-label {
+    align-self: center;
+    font-weight: 600;
+}
+.analysis-mode-select {
+    max-width: 320px;
+    min-height: 42px;
+    padding: 8px 12px;
+    border: 1px solid var(--border-color, #ccc);
+    border-radius: 8px;
+    background: var(--card-background, #fff);
+    color: inherit;
+}

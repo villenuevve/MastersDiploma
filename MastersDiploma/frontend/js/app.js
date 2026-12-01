@@ -47,6 +47,7 @@
     const predictButton =
         document.getElementById("predictButton");
 
+
     const loading =
         document.getElementById("loading");
 
@@ -265,9 +266,7 @@
             `${validFiles.length} image(s) selected` +
             (rejected ? ` · ${rejected} unsupported file(s) skipped` : "");
 
-        predictButton.textContent = validFiles.length > 1
-            ? `Process ${validFiles.length} images`
-            : originalPredictButtonText;
+        predictButton.textContent = originalPredictButtonText;
 
         batchProgress.style.display = "none";
         batchResults.style.display = "none";
@@ -362,8 +361,18 @@
     });
 
     function dispatchSegmentationViewSelected(data) {
+        const detail = { ...(data || {}) };
+
+        if (detail.upload_id && detail.class_ids_filename) {
+            detail.class_ids_url =
+                `${API_URL}/results/class-ids/${encodeURIComponent(detail.class_ids_filename)}` +
+                `?upload_id=${encodeURIComponent(detail.upload_id)}`;
+        } else {
+            detail.class_ids_url = "";
+        }
+
         window.dispatchEvent(
-            new CustomEvent("segmentation-view-selected", { detail: data })
+            new CustomEvent("segmentation-view-selected", { detail })
         );
     }
 
@@ -486,10 +495,32 @@
                 overlayPreview.style.marginTop = "10px";
                 overlayPreview.style.borderRadius = "8px";
 
-                window.Auth.loadProtectedImage(
-                    overlayPreview,
-                    overlayFullUrl
-                );
+                // Defer protected image download and decoding until the
+                // preview approaches the visible viewport.
+                if ("IntersectionObserver" in window) {
+                    const previewObserver = new IntersectionObserver(
+                        (entries, observer) => {
+                            for (const entry of entries) {
+                                if (!entry.isIntersecting) continue;
+
+                                observer.unobserve(entry.target);
+                                window.Auth.loadProtectedImage(
+                                    entry.target,
+                                    entry.target.dataset.protectedSrc
+                                );
+                            }
+                        },
+                        { rootMargin: "250px 0px" }
+                    );
+
+                    overlayPreview.dataset.protectedSrc = overlayFullUrl;
+                    previewObserver.observe(overlayPreview);
+                } else {
+                    window.Auth.loadProtectedImage(
+                        overlayPreview,
+                        overlayFullUrl
+                    );
+                }
 
                 card.appendChild(overlayPreview);
             }
@@ -783,7 +814,61 @@
     async function displayPredictionResult(data, sourceFile, savedResult = false) {
         const requestId = ++displayRequestId;
         const imageForDisplay = sourceFile || selectedImage;
+
+        if (data.analysis_mode === "depth" || (!data.overlay_file && data.depth_url)) {
+            const depthFilename = data.depth_file || data.depth_url.split("/").pop();
+            depthUrl = data.depth_url
+                ? (data.depth_url.startsWith("http") ? data.depth_url : `${API_URL}${data.depth_url}`)
+                : `${API_URL}/results/${depthFilename}`;
+
+            overlayUrl = maskUrl = traversabilityUrl = confidenceUrl = "";
+            riskMapUrl = safeCorridorUrl = uncertaintyUrl = "";
+            classIdsFilename = "";
+
+            [overlayButton, maskButton, traversabilityButton, confidenceButton,
+             riskButton, safeCorridorButton, uncertaintyButton].forEach(button => {
+                if (button) button.disabled = true;
+            });
+            depthButton.disabled = false;
+
+            [overlayButton, maskButton, traversabilityButton, confidenceButton,
+             riskButton, safeCorridorButton, uncertaintyButton].forEach(button => {
+                if (button) button.classList.remove("active");
+            });
+
+            downloadOverlay.style.display = "none";
+            downloadMask.style.display = "none";
+            downloadTraversability.style.display = "none";
+            downloadConfidence.style.display = "none";
+            downloadRiskMap.style.display = "none";
+            downloadSafeCorridor.style.display = "none";
+            downloadUncertainty.style.display = "none";
+            downloadDepth.style.display = "inline-flex";
+            downloadDepth.href = `${depthUrl}${depthUrl.includes("?") ? "&" : "?"}download=true`;
+            downloadDepth.download = depthFilename;
+            downloadArchive.style.display = "none";
+
+            riskLegend.style.display = riskMetrics.style.display = "none";
+            safeCorridorLegend.style.display = safeCorridorMetrics.style.display = "none";
+            traversabilityLegend.style.display = confidenceLegend.style.display = "none";
+            confidenceMetrics.style.display = "none";
+
+            window.SegmentationView.prepareForNewImage(
+                originalImage, resultImage, resultSection, classesContainer,
+                classCount, imageForDisplay
+            );
+            window.SegmentationView.showImage(resultImage, depthUrl);
+            resultTitle.textContent = "Relative Depth Map";
+            depthButton.classList.add("active");
+            window.SegmentationView.renderImageInformation(data);
+            window.SegmentationView.showResultSection(resultSection);
+            resultSection.scrollIntoView({ behavior: "smooth", block: "start" });
+            return;
+        }
+
         const overlayFilename = data.overlay_file.split("/").pop();
+        overlayButton.disabled = !data.overlay_file;
+        maskButton.disabled = !data.mask_file;
         const maskFilename = data.mask_file.split("/").pop();
 
         const fullOverlayUrl =
@@ -1041,38 +1126,7 @@
     window.openSavedPredictionResult = async function(data, sourceFile) {
         await displayPredictionResult(data, sourceFile, true);
 
-        const inspectorData = { ...data };
-
-        // Saved metadata omits the Base64 mask; load it through the protected API.
-        if (!inspectorData.class_ids_base64 && inspectorData.class_ids_filename) {
-            try {
-                const maskResponse = await window.Auth.apiFetch(
-                    `${API_URL}/results/${encodeURIComponent(inspectorData.class_ids_filename)}`
-                );
-
-                if (!maskResponse.ok) {
-                    throw new Error(
-                        `Could not load class ID mask: HTTP ${maskResponse.status}`
-                    );
-                }
-
-                const maskBlob = await maskResponse.blob();
-                const maskDataUrl = await new Promise((resolve, reject) => {
-                    const reader = new FileReader();
-                    reader.onload = () => resolve(reader.result);
-                    reader.onerror = () => reject(
-                        reader.error || new Error('Could not read class ID mask.')
-                    );
-                    reader.readAsDataURL(maskBlob);
-                });
-
-                inspectorData.class_ids_base64 = String(maskDataUrl).split(',', 2)[1];
-            } catch (error) {
-                console.error('Inspector: could not load saved class ID mask:', error);
-            }
-        }
-
-        dispatchSegmentationViewSelected(inspectorData);
+        dispatchSegmentationViewSelected(data);
     };
 
     async function runBatchSegmentation(files) {
@@ -1094,7 +1148,8 @@
             try {
                 const data = await window.SegmentationModel.predict(
                     file,
-                    API_URL
+                    API_URL,
+                    "full"
                 );
 
                 succeeded++;
@@ -1154,7 +1209,8 @@
             } else {
                 const data = await window.SegmentationModel.predict(
                     filesToProcess[0],
-                    API_URL
+                    API_URL,
+                    "full"
                 );
 
                 dispatchSegmentationHistory(data);

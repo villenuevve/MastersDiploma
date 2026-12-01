@@ -28,7 +28,6 @@ from datetime import datetime
 from typing import Optional
 from io import BytesIO, StringIO
 from time import perf_counter
-import base64
 import numpy as np
 import json
 import cv2
@@ -531,7 +530,7 @@ def ensure_dataset_access(
             status_code=403,
             detail="You do not have permission to access this dataset."
         )
-@app.get("/")
+@app.get("/", include_in_schema=False)
 def root():
     return {
         "status": "ok",
@@ -716,9 +715,15 @@ async def predict(
     file: UploadFile = File(...),
     current_user: User = Depends(get_current_user),
     target_dataset_id: Optional[int] = None,
+    analysis_mode: str = Form("full"),
 ):
     request_start = perf_counter()
     performance = {}
+    if analysis_mode not in {"full", "semantic", "depth"}:
+        raise HTTPException(
+            status_code=422,
+            detail="Invalid analysis_mode. Use full, semantic, or depth."
+        )
     if target_dataset_id is not None:
         if current_user.role.name not in ("Technician", "Administrator"):
             raise HTTPException(
@@ -798,6 +803,157 @@ async def predict(
 
     upload_id = uuid.uuid4().hex
 
+    if analysis_mode == "depth":
+        depth_start = perf_counter()
+        depth_map, depth_stats = predict_depth(image, return_stats=True)
+        depth_inference_ms = (perf_counter() - depth_start) * 1000
+        performance["depth_total_ms"] = round(depth_inference_ms, 2)
+        depth_visualization = normalize_depth_for_visualization(depth_map)
+
+        original_name = Path(file.filename or "image").stem
+        safe_stem = "".join(
+            char if char.isalnum() or char in "-_" else "_"
+            for char in original_name
+        ).strip("_") or "image"
+        safe_stem = f"{safe_stem}_{upload_id[:8]}"
+
+        depth_path = RESULTS_DIR / f"{safe_stem}_depth.png"
+        depth_npy_path = RESULTS_DIR / f"{safe_stem}_depth.npy"
+
+        original_extension = Path(file.filename or "").suffix.lower()
+        if original_extension not in {".jpg", ".jpeg", ".png"}:
+            original_extension = ".img"
+
+        uploaded_path = UPLOADS_DIR / f"{upload_id}{original_extension}"
+        metadata_path = RESULTS_DIR / f"{safe_stem}_results.json"
+
+        db = None
+        created_paths = [
+            depth_path, depth_npy_path, uploaded_path, metadata_path
+        ]
+
+        try:
+            np.save(depth_npy_path, depth_map)
+            Image.fromarray(depth_visualization, mode="L").save(depth_path)
+            uploaded_path.write_bytes(content)
+
+            db = SessionLocal()
+
+            if target_dataset_id is not None:
+                dataset = db.query(Dataset).filter(
+                    Dataset.id == target_dataset_id
+                ).first()
+
+                if dataset is None:
+                    raise HTTPException(
+                        status_code=404,
+                        detail="Target dataset not found."
+                    )
+
+                ensure_dataset_access(dataset, current_user)
+            else:
+                dataset = db.query(Dataset).filter(
+                    Dataset.is_system.is_(True)
+                ).first()
+
+                if dataset is None:
+                    dataset = Dataset(
+                        name="Uploaded images",
+                        description="Images uploaded through the web application.",
+                        is_system=True,
+                    )
+                    db.add(dataset)
+                    db.flush()
+
+            db_image = DBImage(
+                dataset_id=dataset.id,
+                filename=file.filename or "image",
+                uploaded_by=current_user.id,
+                file_path=str(uploaded_path.relative_to(BASE_DIR)),
+                width=original_size[0],
+                height=original_size[1],
+                file_size=len(content),
+                has_mask=False,
+                mask_path=None,
+            )
+            db.add(db_image)
+            db.flush()
+
+            prediction = Prediction(
+                image_id=db_image.id,
+                model_name=depth_stats.get("model", "Depth Anything V2"),
+                result_path=str(depth_path.relative_to(BASE_DIR)),
+                inference_time_ms=round(depth_inference_ms, 2),
+                mean_confidence=None,
+                low_confidence_percentage=None,
+            )
+            db.add(prediction)
+            db.flush()
+
+            response_data = {
+                "analysis_mode": "depth",
+                "performance": performance,
+                "filename": file.filename or "image",
+                "image_id": db_image.id,
+                "dataset_id": dataset.id,
+                "prediction_id": prediction.id,
+                "size_bytes": len(content),
+                "original_width": original_size[0],
+                "original_height": original_size[1],
+                "depth_model": depth_stats.get("model"),
+                "depth_device": depth_stats.get("device"),
+                "depth_type": depth_stats.get("depth_type"),
+                "depth_inference_time_ms": depth_stats.get(
+                    "inference_time_ms", round(depth_inference_ms, 2)
+                ),
+                "depth_statistics": depth_stats,
+                "depth_file": depth_path.name,
+                "depth_url": f"/results/{depth_path.name}",
+                "depth_raw_file": depth_npy_path.name,
+                "has_mask": False,
+                "mask_file": None,
+                "overlay_file": None,
+                "class_ids_filename": None,
+                "detected_classes": [],
+                "class_count": 0,
+                "message": "Depth estimation completed successfully",
+                "upload_id": upload_id,
+            }
+
+            metadata = {
+                **response_data,
+                "artifacts": {
+                    "original_image": uploaded_path.name,
+                    "depth": depth_path.name,
+                    "depth_raw": depth_npy_path.name,
+                },
+            }
+
+            metadata_path.write_text(
+                json.dumps(metadata, ensure_ascii=False, indent=2),
+                encoding="utf-8"
+            )
+            db.commit()
+            return JSONResponse(response_data)
+
+        except Exception:
+            if db is not None:
+                try:
+                    db.rollback()
+                except Exception:
+                    pass
+
+            for artifact_path in reversed(created_paths):
+                try:
+                    artifact_path.unlink(missing_ok=True)
+                except OSError:
+                    pass
+            raise
+
+        finally:
+            if db is not None:
+                db.close()
+
     # Run semantic segmentation
     start_time = perf_counter()
     (
@@ -819,24 +975,24 @@ async def predict(
         "profile", {}
     )
 
-    # Estimate relative depth independently of semantic segmentation.
-    depth_start = perf_counter()
-    depth_map, depth_stats = predict_depth(
-        image,
-        return_stats=True
-    )
-    performance["depth_total_ms"] = round(
-        (perf_counter() - depth_start) * 1000, 2
-    )
+    # Semantic mode skips the independent depth model.
+    depth_map = depth_stats = depth_visualization = None
+    if analysis_mode == "full":
+        depth_start = perf_counter()
+        depth_map, depth_stats = predict_depth(image, return_stats=True)
+        performance["depth_total_ms"] = round(
+            (perf_counter() - depth_start) * 1000, 2
+        )
 
     postprocessing_start = perf_counter()
     postprocessing_profile = {}
 
-    stage_start = perf_counter()
-    depth_visualization = normalize_depth_for_visualization(depth_map)
-    postprocessing_profile["depth_visualization_ms"] = round(
-        (perf_counter() - stage_start) * 1000, 2
-    )
+    if depth_map is not None:
+        stage_start = perf_counter()
+        depth_visualization = normalize_depth_for_visualization(depth_map)
+        postprocessing_profile["depth_visualization_ms"] = round(
+            (perf_counter() - stage_start) * 1000, 2
+        )
 
     # Generate segmentation visualization
     stage_start = perf_counter()
@@ -954,8 +1110,6 @@ async def predict(
             confidence_npy_path,
             risk_map_path,
             safe_corridor_path,
-            depth_path,
-            depth_npy_path,
             uncertainty_path,
             uncertainty_npy_path,
         ])
@@ -975,9 +1129,11 @@ async def predict(
             safe_corridor_analysis["visualization"]
         ).save(safe_corridor_path)
 
-        # Save relative depth data and its display-only visualization.
-        np.save(depth_npy_path, depth_map)
-        Image.fromarray(depth_visualization, mode="L").save(depth_path)
+        # Save depth only in full analysis mode.
+        if depth_map is not None:
+            created_paths.extend([depth_path, depth_npy_path])
+            np.save(depth_npy_path, depth_map)
+            Image.fromarray(depth_visualization, mode="L").save(depth_path)
 
         # Save normalized predictive entropy as visualization and raw data.
         np.save(
@@ -998,11 +1154,6 @@ async def predict(
             quality=85,
             optimize=False
         )
-
-        # Reuse the saved class-ID PNG for browser pixel inspection.
-        class_ids_base64 = base64.b64encode(
-            class_ids_path.read_bytes()
-        ).decode("ascii")
 
         persistence_profile["artifact_write_ms"] = round(
             (perf_counter() - artifact_write_start) * 1000, 2
@@ -1214,14 +1365,18 @@ async def predict(
             "mean_confidence": round(mean_confidence * 100, 2),
             "low_confidence_percentage": round(low_confidence_percentage, 2),
 
-            "depth_model": depth_stats["model"],
-            "depth_device": depth_stats["device"],
-            "depth_type": depth_stats["depth_type"],
-            "depth_inference_time_ms": depth_stats["inference_time_ms"],
-            "depth_statistics": depth_stats,
-            "depth_file": depth_path.name,
-            "depth_url": f"/results/{depth_path.name}",
-            "depth_raw_file": depth_npy_path.name,
+            **({
+                "depth_model": depth_stats["model"],
+                "depth_device": depth_stats["device"],
+                "depth_type": depth_stats["depth_type"],
+                "depth_inference_time_ms": depth_stats["inference_time_ms"],
+                "depth_statistics": depth_stats,
+                "depth_file": depth_path.name,
+                "depth_url": f"/results/{depth_path.name}",
+                "depth_raw_file": depth_npy_path.name,
+            } if depth_stats is not None else {}),
+            "analysis_mode": analysis_mode,
+            "has_mask": True,
 
             "uncertainty_method": uncertainty_stats["method"],
             "uncertainty_statistics": uncertainty_stats,
@@ -1231,7 +1386,6 @@ async def predict(
 
             "class_ids_file": str(class_ids_path),
             "class_ids_filename": class_ids_path.name,
-            "class_ids_base64": class_ids_base64,
 
             "message": "Segmentation completed successfully",
             "upload_id": upload_id,
@@ -1240,11 +1394,7 @@ async def predict(
         metadata_path = RESULTS_DIR / f"{safe_stem}_results.json"
         created_paths.append(metadata_path)
 
-        metadata = {
-            key: value
-            for key, value in response_data.items()
-            if key != "class_ids_base64"
-        }
+        metadata = response_data.copy()
 
         metadata["artifacts"] = {
             "original_image": uploaded_path.name,
@@ -1256,8 +1406,10 @@ async def predict(
             "confidence_raw": confidence_npy_path.name,
             "risk_map": risk_map_path.name,
             "safe_corridor": safe_corridor_path.name,
-            "depth": depth_path.name,
-            "depth_raw": depth_npy_path.name,
+            **({
+                "depth": depth_path.name,
+                "depth_raw": depth_npy_path.name
+            } if depth_stats is not None else {}),
             "uncertainty": uncertainty_path.name,
             "uncertainty_raw": uncertainty_npy_path.name,
         }
@@ -1302,6 +1454,55 @@ async def predict(
     finally:
         if db is not None:
             db.close()
+
+@app.get("/results/class-ids/{class_ids_filename}")
+def get_class_ids_mask(
+    class_ids_filename: str,
+    upload_id: str,
+    current_user: User = Depends(get_current_user)
+):
+    """Return the protected class-ID PNG used by the image Inspector."""
+    if (
+        Path(class_ids_filename).name != class_ids_filename
+        or not class_ids_filename.endswith("_class_ids.png")
+        or not re.fullmatch(r"[0-9a-f]{32}", upload_id)
+    ):
+        raise HTTPException(status_code=400, detail="Invalid mask parameters.")
+
+    stem = class_ids_filename[:-len("_class_ids.png")]
+
+    if not stem.endswith(upload_id[:8]):
+        raise HTTPException(status_code=400, detail="Image ID does not match.")
+
+    metadata_path = RESULTS_DIR / f"{stem}_results.json"
+
+    if not metadata_path.is_file():
+        raise HTTPException(status_code=404, detail="Results metadata not found.")
+
+    if _get_upload_id(stem) != upload_id:
+        raise HTTPException(
+            status_code=400,
+            detail="Mask metadata does not match the requested image."
+        )
+
+    db = SessionLocal()
+    try:
+        check_upload_access(upload_id, current_user, db)
+    finally:
+        db.close()
+
+    mask_path = RESULTS_DIR / class_ids_filename
+
+    if not mask_path.is_file():
+        raise HTTPException(status_code=404, detail="Class ID mask not found.")
+
+    return FileResponse(
+        mask_path,
+        media_type="image/png",
+        filename=class_ids_filename,
+        headers={"Cache-Control": "private, no-store"}
+    )
+
 
 @app.get("/results/archive/{class_ids_filename}")
 def download_results_archive(
@@ -1441,7 +1642,7 @@ def get_result(
 
 # ================= VIDEO SEMANTIC SEGMENTATION =================
 
-@app.post("/video/predict")
+@app.post("/video/predict", include_in_schema=False)
 def predict_video(
     file: UploadFile = File(...),
     frame_interval: int = Form(default=5, ge=1, le=30),
@@ -1545,7 +1746,7 @@ def predict_video(
         )
 
 
-@app.get("/video/status/{video_id}")
+@app.get("/video/status/{video_id}", include_in_schema=False)
 def get_video_status(
     video_id: str,
     current_user: User = Depends(get_current_user)
@@ -1561,7 +1762,7 @@ def get_video_status(
     return job
 
 
-@app.post("/video/cancel/{video_id}")
+@app.post("/video/cancel/{video_id}", include_in_schema=False)
 def cancel_video(
     video_id: str,
     current_user: User = Depends(get_current_user)
@@ -1588,7 +1789,7 @@ def cancel_video(
     }
 
 
-@app.get("/video/results/{video_id}")
+@app.get("/video/results/{video_id}", include_in_schema=False)
 def get_video_result(
     video_id: str,
     download: bool = False,

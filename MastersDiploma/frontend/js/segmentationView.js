@@ -33,7 +33,7 @@
 
     function renderImageInformation(data) {
         setText("filename", data.filename);
-        setText("modelName", data.model || "—");
+        setText("modelName", data.model || data.depth_model || "—");
 
         const deviceNames = {
             mps: "Apple Metal (MPS)",
@@ -42,7 +42,8 @@
         };
         setText(
             "computeDevice",
-            deviceNames[data.device] || data.device || "—"
+            deviceNames[data.device || data.depth_device] ||
+            data.device || data.depth_device || "—"
         );
         setText(
             "resolution",
@@ -56,10 +57,14 @@
         } else if (Array.isArray(data.tensor_shape)) {
             setText("tensor", data.tensor_shape.join(" × "));
         }
-        setText(
-            "maskResolution",
-            `${data.mask_shape[1]} × ${data.mask_shape[0]}`
-        );
+        if (Array.isArray(data.mask_shape) && data.mask_shape.length >= 2) {
+            setText(
+                "maskResolution",
+                `${data.mask_shape[1]} × ${data.mask_shape[0]}`
+            );
+        } else {
+            setText("maskResolution", "Not generated (depth-only mode)");
+        }
     }
 
     /* =========================================================

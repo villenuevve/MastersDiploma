@@ -224,36 +224,81 @@
         );
     }
 
-    function loadMask(base64) {
-        if (!base64) {
-            console.warn(
-                "Inspector: class_ids_base64 is missing"
-            );
+    let maskLoadRequestId = 0;
 
-            maskPixels = null;
-            clearHighlight();
+    async function loadMaskFromUrl(url) {
+        const requestId = ++maskLoadRequestId;
 
+        maskPixels = null;
+        componentMap = null;
+        components.clear();
+        activeComponent = null;
+        clearHighlight();
+
+        if (!url) {
+            console.warn("Inspector: class_ids_url is missing");
             return;
         }
 
-        const maskImage = new Image();
+        let objectUrl = null;
 
-        maskImage.onload = () => {
-            prepareMask(maskImage);
-        };
+        try {
+            if (!window.Auth || typeof window.Auth.apiFetch !== "function") {
+                throw new Error("Authenticated API loader is unavailable.");
+            }
 
-        maskImage.onerror = () => {
-            console.error(
-                "Inspector: failed to load class ID mask"
-            );
+            const response = await window.Auth.apiFetch(url, {
+                method: "GET"
+            });
 
-            maskPixels = null;
-            clearHighlight();
-        };
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status}`);
+            }
 
-        maskImage.src = base64.startsWith("data:")
-            ? base64
-            : `data:image/png;base64,${base64}`;
+            const blob = await response.blob();
+
+            if (requestId !== maskLoadRequestId) return;
+
+            objectUrl = URL.createObjectURL(blob);
+
+            const maskImage = new Image();
+
+            maskImage.onload = () => {
+                if (requestId === maskLoadRequestId) {
+                    try {
+                        prepareMask(maskImage);
+                    } catch (error) {
+                        maskPixels = null;
+                        clearHighlight();
+                        console.error("Inspector: failed to decode class ID mask", error);
+                    }
+                }
+
+                URL.revokeObjectURL(objectUrl);
+            };
+
+            maskImage.onerror = () => {
+                URL.revokeObjectURL(objectUrl);
+
+                if (requestId === maskLoadRequestId) {
+                    maskPixels = null;
+                    clearHighlight();
+                    console.error("Inspector: failed to load class ID mask image");
+                }
+            };
+
+            maskImage.src = objectUrl;
+        } catch (error) {
+            if (objectUrl) {
+                URL.revokeObjectURL(objectUrl);
+            }
+
+            if (requestId === maskLoadRequestId) {
+                maskPixels = null;
+                clearHighlight();
+                console.error("Inspector: class ID mask request failed", error);
+            }
+        }
     }
 
     // Find connected region with the same class ID
@@ -521,7 +566,7 @@
 
         clearHighlight();
 
-        loadMask(data.class_ids_base64);
+        loadMaskFromUrl(data.class_ids_url);
 
         console.log(
             "Inspector: class statistics loaded",

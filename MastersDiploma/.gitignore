@@ -42,3 +42,38 @@ results/
 
 # Jupyter
 .ipynb_checkpoints/
+
+# Виртуальное окружение и кэш Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# Датасеты, загрузки, маски и результаты экспериментов
+data/
+datasets/
+uploads/
+ground_truth/
+results/
+*.exr
+
+# Тяжёлые веса моделей и чекпойнты
+models/
+archive/experimental_models/
+*.safetensors
+*.pth
+*.pt
+*.onnx
+*.bin
+*.ckpt
+
+# Системные и временные файлы macOS
+.DS_Store
+._.DS_Store
+*.log
+
+# Временные бэкапы и резервные каталоги
+*-backup*
+backups/

@@ -4,6 +4,7 @@
     async function predict(file, apiUrl) {
         const formData = new FormData();
         formData.append("file", file);
+        formData.append("analysis_mode", "full");
 
         let response;
 
