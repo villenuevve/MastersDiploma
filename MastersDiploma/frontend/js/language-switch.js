@@ -9,6 +9,30 @@
         "Original Image": "Оригінальне зображення",
         "Segmentation Mask": "Маска сегментації",
         "Overlay": "Накладання маски",
+        "First comparison result": "Перший результат порівняння",
+        "Second comparison result": "Другий результат порівняння",
+        "Download Traversability Map": "Завантажити карту прохідності",
+        "Download Confidence Map": "Завантажити карту впевненості",
+        "Download Depth Map": "Завантажити карту глибини",
+        "Download Uncertainty Map": "Завантажити карту невизначеності",
+        "Download Risk Map": "Завантажити карту ризиків",
+        "Download Safe Corridor": "Завантажити безпечний коридор",
+        "Confidence Map Legend": "Легенда карти впевненості",
+        "Risk Map Legend": "Легенда карти ризиків",
+        "Risk Map Statistics": "Статистика карти ризиків",
+        "Safe Corridor Legend": "Легенда безпечного коридору",
+        "Safe Corridor Statistics": "Статистика безпечного коридору",
+        "Model Confidence Map": "Карта впевненості моделі",
+        "Relative Depth Map": "Карта відносної глибини",
+        "Traversability Map": "Карта прохідності",
+        "Uncertainty Map": "Карта невизначеності",
+        "Confidence Map": "Карта впевненості",
+        "Depth Map": "Карта глибини",
+        "Risk Map": "Карта ризиків",
+        "Safe Corridor": "Безпечний коридор",
+        "View 1": "Вигляд 1",
+        "View 2": "Вигляд 2",
+        "Display:": "Відображення:",
         "Download Mask": "Завантажити маску",
         "Download Overlay": "Завантажити накладання",
         "Image Information": "Інформація про зображення",
@@ -255,6 +279,225 @@
         "The server cannot verify the session right now. Please try again later.": "Сервер тимчасово не може перевірити сесію. Оновіть сторінку пізніше."
     });
 
+    // Динамічні повідомлення панелі середовища та історії аналізів.
+    Object.assign(uk, {
+        "Dynamic objects": "Динамічні об'єкти",
+        "Static objects": "Статичні об'єкти",
+        "No potential obstacles detected.": "Потенційних перешкод не виявлено.",
+        "No dynamic objects detected.": "Динамічних об'єктів не виявлено.",
+        "No static objects detected.": "Статичних об'єктів не виявлено.",
+        "No environment objects detected.": "Об'єктів середовища не виявлено.",
+        "of image": "від зображення",
+        "unknown": "невідомо",
+        "dynamic": "динамічний",
+        "static": "статичний",
+        "environment": "середовище",
+        "No analyses yet. Run segmentation to build your history.": "Аналізів поки немає. Запустіть сегментацію, щоб сформувати історію.",
+        "Unknown date": "Невідома дата",
+        "Resolution:": "Роздільна здатність:",
+        "Inference:": "Час обробки:",
+        "Model:": "Модель:",
+        "Device:": "Пристрій:",
+        "Detected classes:": "Виявлені класи:",
+        "Dominant class:": "Домінантний клас:",
+        "Show detected classes": "Показати виявлені класи",
+        "Hide detected classes": "Приховати виявлені класи",
+        "Unknown": "Невідомо",
+        "None": "Немає",
+        "image": "зображення",
+        "Building": "Будівля",
+        "Wall": "Стіна",
+        "Fence": "Паркан",
+        "Pole": "Стовп",
+        "Traffic light": "Світлофор",
+        "Traffic sign": "Дорожній знак",
+        "Person": "Людина",
+        "Rider": "Вершник",
+        "Car": "Автомобіль",
+        "Truck": "Вантажівка",
+        "Bus": "Автобус",
+        "Train": "Поїзд",
+        "Motorcycle": "Мотоцикл",
+        "Bicycle": "Велосипед"
+    });
+
+
+    // Статична локалізація основного інтерфейсу.
+    Object.assign(uk, {
+        "Semantic Segmentation Robot": "Система семантичної сегментації",
+        "Computer Vision System": "Система комп'ютерного зору",
+        "API connected": "API підключено",
+        "SEMANTIC SEGMENTATION ROBOT": "СИСТЕМА СЕМАНТИЧНОЇ СЕГМЕНТАЦІЇ",
+        "Main navigation": "Головна навігація",
+        "Datasets": "Датасети",
+        "Users": "Користувачі",
+        "Results": "Результати",
+        "Environment": "Середовище",
+        "Segmentation": "Сегментація",
+        "History": "Історія",
+        "DATA MANAGEMENT": "КЕРУВАННЯ ДАНИМИ",
+        "Dataset Management": "Керування датасетами",
+        "Browse datasets, inspect stored images and upload new images for segmentation.": "Переглядайте датасети, перевіряйте збережені зображення та завантажуйте нові для сегментації.",
+        "Refresh": "Оновити",
+        "Select dataset": "Виберіть датасет",
+        "Loading datasets...": "Завантаження датасетів...",
+        "Select a dataset to view its contents.": "Виберіть датасет, щоб переглянути його вміст.",
+        "Download Dataset + Segmentation": "Завантажити датасет із результатами сегментації",
+        "Import Dataset (ZIP archive)": "Імпортувати датасет (ZIP-архів)",
+        "Import Dataset": "Імпортувати датасет",
+        "Import a ZIP archive previously exported from this system. Maximum archive size: 500 MB.": "Імпортуйте ZIP-архів, раніше експортований із цієї системи. Максимальний розмір архіву: 500 МБ.",
+        "Automatic dataset split": "Автоматичний поділ датасету",
+        "Randomly distribute all images. The same seed and image set produce the same split.": "Випадково розподіліть усі зображення. Однакове початкове значення та набір зображень забезпечують однаковий поділ.",
+        "Train (%)": "Тренувальна (%)",
+        "Validation (%)": "Валідаційна (%)",
+        "Test (%)": "Тестова (%)",
+        "Random seed": "Початкове значення генератора випадкових чисел",
+        "Generate dataset split": "Створити поділ датасету",
+        "Search images": "Пошук зображень",
+        "Filter by split": "Фільтр за вибіркою",
+        "All images": "Усі зображення",
+        "Upload images to selected dataset": "Завантажити зображення до вибраного датасету",
+        "Upload and process images": "Завантажити й обробити зображення",
+        "Supported formats: JPG, JPEG and PNG. Maximum size: 50 MB per image.": "Підтримувані формати: JPG, JPEG і PNG. Максимальний розмір одного зображення: 50 МБ.",
+        "Image": "Зображення",
+        "Resolution": "Роздільна здатність",
+        "File size": "Розмір файлу",
+        "Prediction mask": "Маска прогнозу",
+        "Split": "Вибірка",
+        "Move to dataset": "Перемістити до датасету",
+        "Actions": "Дії",
+        "Select a dataset to view images.": "Виберіть датасет, щоб переглянути зображення.",
+        "SYSTEM ADMINISTRATION": "АДМІНІСТРУВАННЯ СИСТЕМИ",
+        "User Management": "Керування користувачами",
+        "Manage registered accounts, assign roles and control account access.": "Керуйте зареєстрованими обліковими записами, призначайте ролі та контролюйте доступ.",
+        "Create user account": "Створення облікового запису",
+        "Username": "Ім'я користувача",
+        "Role": "Роль",
+        "Administrator": "Адміністратор",
+        "Technician": "Технік",
+        "Status": "Статус",
+        "Registration date": "Дата реєстрації",
+        "Loading users...": "Завантаження користувачів...",
+        "Your own role and account status cannot be changed from this panel.": "Власну роль і статус облікового запису не можна змінити з цієї панелі.",
+        "Image Segmentation": "Сегментація зображень",
+        "Upload an image": "Завантажити зображення",
+        "Click to browse or drag and drop an image here": "Натисніть, щоб вибрати зображення, або перетягніть його сюди",
+        "JPG, JPEG or PNG": "JPG, JPEG або PNG",
+        "Run segmentation": "Запустити сегментацію",
+        "Processing image...": "Обробка зображення...",
+        "Batch Segmentation Results": "Результати пакетної сегментації",
+        "Segmentation Result": "Результат сегментації",
+        "Comparison between the original image and the generated semantic segmentation result.": "Порівняння оригінального зображення з результатом семантичної сегментації.",
+        "Original image": "Оригінальне зображення",
+        "Input": "Вхідне зображення",
+        "Display:": "Відображення:",
+        "Segmentation overlay": "Накладання сегментації",
+        "View 1": "Перегляд 1",
+        "View 2": "Перегляд 2",
+        "Traversability Map": "Карта прохідності",
+        "Confidence Map": "Карта впевненості моделі",
+        "Risk Map": "Карта ризику",
+        "Safe Corridor": "Безпечний коридор",
+        "Segmentation mask": "Маска сегментації",
+        "Overlay": "Накладання",
+        "Mask": "Маска",
+        "Traversability": "Прохідність",
+        "↓ Download Overlay": "↓ Завантажити накладання",
+        "↓ Download Mask": "↓ Завантажити маску",
+        "↓ Download Traversability Map": "↓ Завантажити карту прохідності",
+        "↓ Download Confidence Map": "↓ Завантажити карту впевненості",
+        "↓ Download Depth Map": "↓ Завантажити карту глибини",
+        "↓ Download Uncertainty Map": "↓ Завантажити карту невизначеності",
+        "↓ Download Risk Map": "↓ Завантажити карту ризику",
+        "↓ Download Safe Corridor": "↓ Завантажити безпечний коридор",
+        "↓ Download All Results (ZIP)": "↓ Завантажити всі результати (ZIP)",
+        "Confidence Map Legend": "Легенда карти впевненості",
+        "Low confidence — below 85%": "Низька впевненість — менше 85%",
+        "Medium confidence — 85–99%": "Середня впевненість — 85–99%",
+        "High confidence — 99% and above": "Висока впевненість — 99% і вище",
+        "Confidence Thresholds": "Порогові значення впевненості",
+        "Low threshold:": "Нижній поріг:",
+        "High threshold:": "Верхній поріг:",
+        "Recalculate Map": "Перерахувати карту",
+        "Adjust thresholds and recalculate the map.": "Змініть порогові значення та перерахуйте карту.",
+        "Confidence represents the maximum softmax score across classes. It is not a calibrated probability that the prediction is correct.": "Впевненість відповідає максимальному значенню softmax серед класів. Це не калібрована ймовірність правильності прогнозу.",
+        "Confidence Metrics": "Метрики впевненості",
+        "Mean confidence:": "Середня впевненість:",
+        "Low-confidence pixels:": "Пікселі з низькою впевненістю:",
+        "Medium-confidence pixels:": "Пікселі із середньою впевненістю:",
+        "High-confidence pixels:": "Пікселі з високою впевненістю:",
+        "Traversability Legend": "Легенда карти прохідності",
+        "High traversability — road, sidewalk": "Висока прохідність — дорога, тротуар",
+        "Medium traversability — terrain": "Середня прохідність — ґрунт",
+        "Low traversability — vegetation": "Низька прохідність — рослинність",
+        "Not recommended / unknown — other classes": "Не рекомендовано / невідомо — інші класи",
+        "This map provides a heuristic estimate based on semantic classes. It does not account for physical distance, slope, surface condition, obstacle height or robot dimensions.": "Ця карта містить евристичну оцінку на основі семантичних класів. Вона не враховує фізичну відстань, нахил, стан поверхні, висоту перешкод або габарити робота.",
+        "Obstacle Inflation": "Розширення областей перешкод",
+        "Obstacle inflation radius:": "Радіус розширення перешкод:",
+        "Recalculate Map": "Перерахувати карту",
+        "Adjust the radius and recalculate the map.": "Змініть радіус і перерахуйте карту.",
+        "Traversability Statistics": "Статистика прохідності",
+        "High": "Висока",
+        "Medium": "Середня",
+        "Low": "Низька",
+        "Non-traversable / unknown": "Непрохідна ділянка / невідомо",
+        "Risk Map Legend": "Легенда карти ризику",
+        "Low risk — below 30": "Низький ризик — менше 30",
+        "Medium risk — 30–59": "Середній ризик — 30–59",
+        "High risk — 60 and above": "Високий ризик — 60 і вище",
+        "Risk is a heuristic estimate based on semantic class and model confidence. It does not represent physical distance or calibrated collision probability.": "Ризик є евристичною оцінкою на основі семантичного класу та впевненості моделі. Він не відображає фізичну відстань або калібровану ймовірність зіткнення.",
+        "Risk Map Statistics": "Статистика карти ризику",
+        "Low risk:": "Низький ризик:",
+        "Medium risk:": "Середній ризик:",
+        "High risk:": "Високий ризик:",
+        "Mean risk:": "Середній ризик:",
+        "Maximum risk:": "Максимальний ризик:",
+        "Safe Corridor Legend": "Легенда безпечного коридору",
+        "Selected safe corridor": "Вибраний безпечний коридор",
+        "Estimated centerline": "Орієнтовна центральна лінія",
+        "Image-space heuristic. Not a metric trajectory or a guarantee of collision-free motion.": "Евристична оцінка в координатах зображення. Це не метрична траєкторія і не гарантія руху без зіткнень.",
+        "Safe Corridor Statistics": "Статистика безпечного коридору",
+        "Safe corridor found:": "Безпечний коридор знайдено:",
+        "Corridor area:": "Площа коридору:",
+        "Corridor pixels:": "Кількість пікселів коридору:",
+        "Mean traversability:": "Середня прохідність:",
+        "Direction:": "Напрямок:",
+        "Image Information": "Інформація про зображення",
+        "Filename": "Назва файлу",
+        "Original resolution": "Початкова роздільна здатність",
+        "Input tensor": "Вхідний тензор",
+        "Mask resolution": "Роздільна здатність маски",
+        "Segmentation model": "Модель сегментації",
+        "Compute device": "Обчислювальний пристрій",
+        "Segmentation Analytics": "Аналітика сегментації",
+        "Inference time": "Час інференсу",
+        "Image size": "Розмір зображення",
+        "Pixels analyzed": "Проаналізовано пікселів",
+        "Classes detected": "Виявлені класи",
+        "Input file size": "Розмір вхідного файлу",
+        "Inference throughput": "Швидкість інференсу",
+        "Dominant class": "Домінантний клас",
+        "Top 3 classes coverage": "Частка трьох основних класів",
+        "Class Distribution": "Розподіл класів",
+        "Run segmentation to view analytics.": "Запустіть сегментацію, щоб переглянути аналітику.",
+        "Scene Summary": "Підсумок аналізу сцени",
+        "The scene report will appear after segmentation.": "Звіт про сцену з'явиться після сегментації.",
+        "Obstacle and Environment Analysis": "Аналіз перешкод і середовища",
+        "Detection of potential obstacles and surrounding objects.": "Виявлення потенційних перешкод та об'єктів навколишнього середовища.",
+        "Total obstacles": "Загальна кількість перешкод",
+        "Dynamic objects": "Динамічні об'єкти",
+        "Static objects": "Статичні об'єкти",
+        "Detected Obstacles": "Виявлені перешкоди",
+        "Select an object to highlight its region in the segmentation image.": "Виберіть об'єкт, щоб виділити його область на зображенні сегментації.",
+        "Environment Objects": "Об'єкти середовища",
+        "Objects identified as part of the surrounding environment.": "Об'єкти, визначені як частина навколишнього середовища.",
+        "Obstacle detection and object position are based on semantic segmentation in image coordinates. They do not represent physical distance or guarantee actual collision risk.": "Виявлення перешкод і визначення положення об'єктів ґрунтуються на семантичній сегментації в координатах зображення. Вони не відображають фізичну відстань і не гарантують точного визначення ризику зіткнення.",
+        "Analysis History": "Історія аналізу",
+        "The 10 most recent segmentation analyses saved in this browser.": "Десять останніх результатів сегментації, збережених у цьому браузері.",
+        "Loading history...": "Завантаження історії...",
+        "Semantic Segmentation Robot · Master's Diploma Project": "Система семантичної сегментації · Магістерський дипломний проєкт"
+    });
+
     const en = Object.fromEntries(
         Object.entries(uk).map(([english, ukrainian]) => [ukrainian, english])
     );
@@ -282,12 +525,17 @@
     const originalTexts = new WeakMap();
     const originalAttributes = new WeakMap();
 
-    function translate(value) {
-        const dictionary = language === "uk" ? uk : en;
-        const keys = Object.keys(dictionary).sort((a, b) => b.length - a.length);
-        let result = value;
+    const compiledTranslations = new Map();
 
-        for (const key of keys) {
+    function getCompiledTranslations(currentLanguage) {
+        if (compiledTranslations.has(currentLanguage)) {
+            return compiledTranslations.get(currentLanguage);
+        }
+
+        const dictionary = currentLanguage === "uk" ? uk : en;
+        const keys = Object.keys(dictionary).sort((a, b) => b.length - a.length);
+
+        const alternatives = keys.map(key => {
             const escapedKey = key
                 .replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
                 .replace(/\s+/g, "\\s+");
@@ -295,22 +543,36 @@
             const startsWithWord = /^[\p{L}\p{N}_]/u.test(key);
             const endsWithWord = /[\p{L}\p{N}_]$/u.test(key);
 
-            const pattern = new RegExp(
-                (startsWithWord ? "(^|[^\\p{L}\\p{N}_])" : "()") +
-                "(" + escapedKey + ")" +
-                (endsWithWord ? "(?=$|[^\\p{L}\\p{N}_])" : ""),
-                "giu"
+            return (
+                (startsWithWord ? "(?<![\\p{L}\\p{N}_])" : "") +
+                escapedKey +
+                (endsWithWord ? "(?![\\p{L}\\p{N}_])" : "")
             );
+        });
 
-            result = result.replace(
-                pattern,
-                (match, prefix) => prefix + dictionary[key]
-            );
-        }
+        const compiled = {
+            dictionary,
+            keys,
+            pattern: new RegExp(alternatives.join("|"), "giu")
+        };
 
-        return result;
+        compiledTranslations.set(currentLanguage, compiled);
+        return compiled;
     }
 
+    function translate(value) {
+        if (!value || typeof value !== "string") return value;
+
+        const compiled = getCompiledTranslations(language);
+
+        return value.replace(compiled.pattern, match => {
+            const key = compiled.keys.find(
+                candidate => candidate.toLowerCase() === match.toLowerCase()
+            );
+
+            return key === undefined ? match : compiled.dictionary[key];
+        });
+    }
     function shouldPreserveTextNode(node) {
         const parent = node.parentElement;
         if (!parent) return false;
@@ -323,20 +585,26 @@
     }
 
     function updatePage(root = document.body) {
-        const description = document.querySelector(".page-title p");
-        if (description) {
+        if (root === document.body) {
+            const description = document.querySelector(".page-title p");
+            if (description) {
             const english = "Upload an image captured by the robot camera and analyze its semantic structure using the semantic segmentation model.";
             const ukrainian = "Завантажте зображення, отримане з камери робота, та проаналізуйте його семантичну структуру за допомогою моделі семантичної сегментації.";
             const desiredText = language === "uk" ? ukrainian : english;
 
-            if (description.textContent.trim() !== desiredText) {
-                description.textContent = desiredText;
+                if (description.textContent.trim() !== desiredText) {
+                    description.textContent = desiredText;
+                }
             }
         }
-        const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-        const nodes = [];
 
-        while (walker.nextNode()) nodes.push(walker.currentNode);
+        const nodes = [];
+        if (root.nodeType === Node.TEXT_NODE) {
+            nodes.push(root);
+        } else {
+            const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+            while (walker.nextNode()) nodes.push(walker.currentNode);
+        }
 
         nodes.forEach(node => {
             if (node.parentElement?.closest(".language-switch, .page-title p")) return;
@@ -374,7 +642,14 @@
 
         // Названия выборок имеют отдельный контекст и не должны
         // переводиться как классы семантической сегментации.
-        root.querySelectorAll("[data-split-name]").forEach(element => {
+        const splitElements = [];
+        if (root.nodeType === Node.ELEMENT_NODE && root.matches("[data-split-name]")) {
+            splitElements.push(root);
+        }
+        if (root.querySelectorAll) {
+            splitElements.push(...root.querySelectorAll("[data-split-name]"));
+        }
+        splitElements.forEach(element => {
             const splitName = element.dataset.splitName.trim().toLowerCase();
 
             const labels = {
@@ -389,7 +664,15 @@
             }
         });
 
-        root.querySelectorAll("[placeholder], [title], [alt]").forEach(element => {
+        const attributeElements = [];
+        const attributeSelector = "[placeholder], [title], [alt]";
+        if (root.nodeType === Node.ELEMENT_NODE && root.matches(attributeSelector)) {
+            attributeElements.push(root);
+        }
+        if (root.querySelectorAll) {
+            attributeElements.push(...root.querySelectorAll(attributeSelector));
+        }
+        attributeElements.forEach(element => {
             let saved = originalAttributes.get(element);
 
             if (!saved) {
@@ -435,19 +718,46 @@
     updatePage();
 
     let observerScheduled = false;
+    const pendingRoots = new Set();
+
     const observer = new MutationObserver(records => {
-        if (observerScheduled) return;
+        for (const record of records) {
+            for (const node of record.addedNodes) {
+                if (node.nodeType === Node.ELEMENT_NODE ||
+                    node.nodeType === Node.TEXT_NODE) {
+                    pendingRoots.add(node);
+                }
+            }
+        }
 
-        const hasNewNodes = records.some(record =>
-            record.addedNodes && record.addedNodes.length > 0
-        );
-
-        if (!hasNewNodes) return;
+        if (pendingRoots.size === 0 || observerScheduled) return;
 
         observerScheduled = true;
+
         requestAnimationFrame(() => {
             observerScheduled = false;
-            updatePage();
+
+            const roots = Array.from(pendingRoots);
+            pendingRoots.clear();
+
+            const rootSet = new Set(roots);
+
+            for (const node of roots) {
+                let parent = node.parentElement;
+                let coveredByParent = false;
+
+                while (parent) {
+                    if (rootSet.has(parent)) {
+                        coveredByParent = true;
+                        break;
+                    }
+                    parent = parent.parentElement;
+                }
+
+                if (!coveredByParent && node.isConnected) {
+                    updatePage(node);
+                }
+            }
         });
     });
 
