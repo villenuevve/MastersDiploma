@@ -5015,7 +5015,8 @@ async def batch_predict(
             response = await predict(
                 file,
                 current_user,
-                target_dataset_id=dataset_id
+                target_dataset_id=dataset_id,
+                analysis_mode="full"
             )
             result = json.loads(response.body)
 
