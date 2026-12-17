@@ -428,38 +428,19 @@ def update_user_role(
             detail="User not found.",
         )
 
-    new_role = (
-        db.query(Role)
-        .filter(Role.name == request.role)
-        .first()
-    )
+    if target_user.role.name == "Administrator":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You cannot change another administrator's role.",
+        )
+
+    new_role = db.query(Role).filter(Role.name == request.role).first()
 
     if new_role is None:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Invalid role.",
         )
-
-    if (
-        target_user.is_active
-        and target_user.role.name == "Administrator"
-        and new_role.name != "Administrator"
-    ):
-        active_admins = (
-            db.query(User)
-            .join(Role)
-            .filter(
-                Role.name == "Administrator",
-                User.is_active.is_(True),
-            )
-            .count()
-        )
-
-        if active_admins <= 1:
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail="Cannot remove the last active administrator.",
-            )
 
     target_user.role_id = new_role.id
 
@@ -479,12 +460,6 @@ def update_user_status(
     db: Session = Depends(get_db),
     current_user: User = Depends(require_roles("Administrator")),
 ):
-    if current_user.id == user_id and not request.is_active:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="You cannot deactivate your own account.",
-        )
-
     target_user = db.query(User).filter(User.id == user_id).first()
 
     if target_user is None:
@@ -493,26 +468,20 @@ def update_user_status(
             detail="User not found.",
         )
 
-    if (
-        target_user.is_active
-        and not request.is_active
-        and target_user.role.name == "Administrator"
-    ):
-        active_admins = (
-            db.query(User)
-            .join(Role)
-            .filter(
-                Role.name == "Administrator",
-                User.is_active.is_(True),
-            )
-            .count()
+    if current_user.id == user_id and not request.is_active:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You cannot deactivate your own account.",
         )
 
-        if active_admins <= 1:
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail="Cannot deactivate the last active administrator.",
-            )
+    if (
+        target_user.role.name == "Administrator"
+        and not request.is_active
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You cannot deactivate another administrator.",
+        )
 
     target_user.is_active = request.is_active
 

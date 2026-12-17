@@ -2812,8 +2812,21 @@ body {
 
 .user-status-button:disabled,
 .user-role-select:disabled {
-    opacity: 0.5;
+    opacity: 0.45;
+    color: #899793;
+    background: #354441;
+    border-color: #40514e;
     cursor: not-allowed;
+    box-shadow: none;
+}
+
+.user-status-button:disabled:hover {
+    border-color: #40514e;
+    background: #354441;
+}
+
+.user-role-select:disabled {
+    pointer-events: none;
 }
 
 @media (max-width: 700px) {

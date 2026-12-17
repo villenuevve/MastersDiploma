@@ -170,6 +170,22 @@
 
             usersTableBody.innerHTML = users.map(user => {
                 const isSelf = user.id === currentUser.id;
+                const isAdminAccount = user.role === "Administrator";
+                const roleDisabled = isSelf || isAdminAccount;
+                const statusDisabled = isSelf || (isAdminAccount && user.is_active);
+
+                const roleTitle = isSelf
+                    ? "You cannot change your own role."
+                    : isAdminAccount
+                        ? "Administrator roles cannot be changed."
+                        : "";
+
+                const statusTitle = isSelf
+                    ? "You cannot deactivate your own account."
+                    : isAdminAccount && user.is_active
+                        ? "Administrator accounts cannot be deactivated."
+                        : "";
+
                 const roleOptions = ["User", "Technician", "Administrator"]
                     .map(role => `
                         <option value="${role}" ${user.role === role ? "selected" : ""}>
@@ -188,7 +204,8 @@
                         <td>
                             <select class="user-role-select"
                                 data-user-id="${user.id}"
-                                ${isSelf ? "disabled" : ""}>
+                                ${roleDisabled ? "disabled" : ""}
+                                title="${roleTitle}">
                                 ${roleOptions}
                             </select>
                         </td>
@@ -201,7 +218,8 @@
                                 type="button"
                                 data-user-id="${user.id}"
                                 data-active="${user.is_active ? "true" : "false"}"
-                                ${isSelf ? "disabled" : ""}>
+                                ${statusDisabled ? "disabled" : ""}
+                                title="${statusTitle}">
                                 ${statusAction}
                             </button>
                         </td>
@@ -887,9 +905,18 @@
             const successful = Number(result.successful || 0);
             const failed = Number(result.failed || 0);
 
+            const failedDetails = (result.results || [])
+                .filter(item => item.status === "error")
+                .map(item => `${item.filename}: ${item.error || "Unknown error"}`);
+
+            const summary = `Upload completed. Uploaded: ${successful}. Failed: ${failed}.`;
+            const details = failedDetails.length
+                ? "\\n" + failedDetails.join("\\n")
+                : "";
+
             showMessage(
                 datasetMessage,
-                `Upload completed. Uploaded: ${successful}. Failed: ${failed}.`,
+                summary + details,
                 failed > 0
             );
 
